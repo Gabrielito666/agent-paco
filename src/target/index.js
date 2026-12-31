@@ -4,7 +4,12 @@
  * @description Lazy objects handed to a checker’s validate method
  */
 
+/**
+ * @import { Node } from "acorn"
+ */
+
 const fs = require("node:fs");
+const acorn = require("acorn");
 
 const Target = class
 {
@@ -50,6 +55,8 @@ const TargetFile = class extends Target
 	#buffer = null;
 	/**@type {string|null}*/
 	#text = null;
+	/**@type {Node|null}*/
+	#ast = null;
 
 	/**
 	 * read on first touch, the rest of the checkers reuse it
@@ -71,6 +78,33 @@ const TargetFile = class extends Target
 			this.#text = this.buffer.toString();
 		}
 		return this.#text;
+	}
+	/**
+	 * parses as module first because cjs top level return is valid on disk but not as ESM
+	 * @throws {SyntaxError} when the file doesn’t parse at all, checkers are expected to catch it
+	 * @returns {Node}
+	 */
+	get ast()
+	{
+		if(this.#ast === null)
+		{
+			try
+			{
+				this.#ast = acorn.parse(this.text, { ecmaVersion: "latest", sourceType: "module" });
+			}
+			catch(moduleErr)
+			{
+				try
+				{
+					this.#ast = acorn.parse(this.text, { ecmaVersion: "latest", sourceType: "script" });
+				}
+				catch
+				{
+					throw moduleErr;
+				}
+			}
+		}
+		return this.#ast;
 	}
 };
 

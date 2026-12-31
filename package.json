@@ -16,6 +16,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "acorn": "^8.19.2",
     "lapiz-cli": "^1.1.2"
   }
 }
