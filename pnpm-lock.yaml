@@ -1,0 +1,22 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      lapiz-cli:
+        specifier: ^1.1.2
+        version: 1.1.2
+
+packages:
+
+  lapiz-cli@1.1.2:
+    resolution: {integrity: sha512-xCNgs0AElEgdNWRxD7UwallliL9O1zCwJ+yrAOx6Q8r9t/5nGmxOMZP0Twl4/dXPZS8lrqxdSODCFjZGdXdekQ==}
+
+snapshots:
+
+  lapiz-cli@1.1.2: {}

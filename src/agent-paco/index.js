@@ -1,0 +1,233 @@
+/**
+ * @file
+ * @source ./src/agent-paco/index.js
+ * @description CLI command that validates a project against the norms declared in the paco config
+ */
+
+/**
+ * @import { PacoConfig } from "../parser/index.js"
+ */
+
+const fs = require("node:fs");
+const path = require("node:path");
+const Message = require("lapiz-cli/message");
+const Command = require("lapiz-cli/command");
+const Checker = require("#src/checker/index.js");
+const JsonParser = require("#src/json-parser/index.js");
+const XmlParser = require("#src/xml-parser/index.js");
+const Propagator = require("#src/propagator/index.js");
+
+/**
+ * @typedef {InstanceType<typeof Message.Error>} MessageError
+ */
+
+/**
+ * @typedef {{
+ * 	configPath: string
+ * }} CheckInput
+ */
+
+const CONFIG_NAMES = ["agent-paco.json", "agent-paco.xml"];
+
+const DEFAULT_SPREAD = ["js", "mjs", "cjs", "jsx", "ts", "tsx", "json", "md", "css", "scss", "html", "xml", "yml", "yaml"];
+
+/**
+ * @extends {Command<CheckInput>}
+ */
+const AgentPaco = class extends Command
+{
+	constructor()
+	{
+		super(
+			"check",
+			"Validates the project against the norms declared in the paco config",
+			"agent-paco --config agent-paco.json",
+			{ other_names: ["run", "validate"] }
+		);
+	}
+
+	/**
+	 * @param {string[]} rawArgs
+	 * @returns {CheckInput|MessageError}
+	 */
+	parseArgs(rawArgs)
+	{
+		let configPath = "";
+
+		for(let i = 0; i < rawArgs.length; i++)
+		{
+			const arg = rawArgs[i];
+			if(arg === "--config")
+			{
+				const value = rawArgs[i + 1];
+				if(value === undefined || value.startsWith("-"))
+				{
+					return new Message.Error("Flag “--config” expects a file path");
+				}
+				configPath = path.resolve(value);
+				i++;
+				continue;
+			}
+			if(arg.startsWith("-"))
+			{
+				return new Message.Error(`Unknown flag “${arg}”`);
+			}
+			return new Message.Error(`Unexpected argument “${arg}”`);
+		}
+
+		if(configPath === "")
+		{
+			for(const name of CONFIG_NAMES)
+			{
+				const candidate = path.resolve(name);
+				if(fs.existsSync(candidate))
+				{
+					configPath = candidate;
+					break;
+				}
+			}
+		}
+
+		if(configPath === "")
+		{
+			return new Message.Error(`No config found, create “${CONFIG_NAMES[0]}” or “${CONFIG_NAMES[1]}” or pass “--config <path>”`);
+		}
+
+		if(!fs.existsSync(configPath))
+		{
+			return new Message.Error(`Config file “${configPath}” does not exist`);
+		}
+
+		return { configPath };
+	}
+
+	/**
+	 * Reads and parses the config file, the parser is picked by extension
+	 * @param {string} configPath
+	 * @returns {PacoConfig|MessageError}
+	 */
+	init(configPath)
+	{
+		const ext = path.extname(configPath);
+
+		if(ext !== ".json" && ext !== ".xml")
+		{
+			return new Message.Error(`Unsupported config extension “${ext}”, expected “.json” or “.xml”`);
+		}
+
+		const text = fs.readFileSync(configPath, "utf8");
+		const parser = ext === ".xml" ? new XmlParser() : new JsonParser();
+
+		return parser.parse(text);
+	}
+
+	/**
+	 * @returns {Checker[]}
+	 */
+	appendDefaultCheckers()
+	{
+		return [];
+	}
+
+	/**
+	 * @param {string} configPath
+	 * @param {PacoConfig} config
+	 * @returns {Checker[]|MessageError}
+	 */
+	importCheckers(configPath, config)
+	{
+		/**@type {Checker[]}*/
+		const imported = [];
+
+		for(const entry of config.import)
+		{
+			if(entry.startsWith("$packages/"))
+			{
+				return new Message.Error(`Suites from “${entry}” are not supported yet`);
+			}
+
+			const module = require(path.resolve(path.dirname(configPath), entry));
+
+			if(typeof module !== "function")
+			{
+				return new Message.Error(`“${entry}” does not export a checker class`);
+			}
+
+			const instance = new module();
+			if(!(instance instanceof Checker))
+			{
+				return new Message.Error(`“${entry}” is not a Checker instance`);
+			}
+			imported.push(instance);
+		}
+
+		return imported;
+	}
+
+	/**
+	 * @param {CheckInput} input
+	 * @returns {Promise<Message>}
+	 */
+	async run(input)
+	{
+		const config = this.init(input.configPath);
+		if(config instanceof Message)
+		{
+			return config;
+		}
+
+		const imported = this.importCheckers(input.configPath, config);
+		if(imported instanceof Message)
+		{
+			return imported;
+		}
+
+		const checkers = [...this.appendDefaultCheckers(), ...imported];
+		if(checkers.length === 0)
+		{
+			return new Message.Warn("No checkers to run");
+		}
+
+		const propagated = new Propagator(config, checkers, DEFAULT_SPREAD).run(process.cwd());
+		if(propagated instanceof Message)
+		{
+			return propagated;
+		}
+
+		for(const missingPath of propagated.missing)
+		{
+			new Message.Warn(`Configured path “${missingPath}” was not found`).log();
+		}
+
+		let failures = 0;
+
+		for(const entry of propagated.entries)
+		{
+			const payload = entry.type === "folder" ? entry.path : fs.readFileSync(entry.path, "utf8");
+
+			for(const ref of entry.checkers)
+			{
+				const result = await ref.checker.validate(payload, ref.args ? { args: ref.args } : void 0);
+				if(result instanceof Message.Error)
+				{
+					failures++;
+					new Message.Error(`“${entry.path}” failed checker “${ref.checker.name}”`).log();
+					result.log();
+				}
+				else if(result instanceof Message)
+				{
+					result.log();
+				}
+			}
+		}
+
+		if(failures > 0)
+		{
+			return new Message.Error(`${failures} norm violation(s) found`);
+		}
+
+		return new Message.Success("the project passes paco");
+	}
+};
+
+module.exports = AgentPaco;
