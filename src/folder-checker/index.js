@@ -1,6 +1,6 @@
 /**
  * @file
- * @source ./src/init-checker/index.js
+ * @source ./src/folder-checker/index.js
  * @description Abstract base class for checkers that receive a folder target
  */
 
@@ -17,7 +17,7 @@ const Target = require("#src/target/index.js");
  * @abstract
  * @extends {Checker<FolderTarget>}
  */
-class InitChecker extends Checker
+class FolderChecker extends Checker
 {
 	/**@param {string} name*/
 	constructor(name)
@@ -34,4 +34,4 @@ class InitChecker extends Checker
 	}
 }
 
-module.exports = InitChecker;
+module.exports = FolderChecker;

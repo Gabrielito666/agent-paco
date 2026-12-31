@@ -15,6 +15,7 @@ const Message = require("lapiz-cli/message");
 const Command = require("lapiz-cli/command");
 const Checker = require("#src/checker/index.js");
 const Target = require("#src/target/index.js");
+const resolveConfigPath = require("#src/config-path/index.js");
 const Ext = require("#src/default-checkers/ext/index.js");
 const Kr = require("#src/default-checkers/kr/index.js");
 const Allman = require("#src/default-checkers/allman/index.js");
@@ -41,8 +42,6 @@ const Propagator = require("#src/propagator/index.js");
  * }} CheckInput
  */
 
-const CONFIG_NAMES = ["agent-paco.json", "agent-paco.xml"];
-
 const DEFAULT_SPREAD = ["js", "mjs", "cjs", "jsx", "ts", "tsx", "json", "md", "css", "scss", "html", "xml", "yml", "yaml"];
 
 /**
@@ -66,53 +65,13 @@ const AgentPaco = class extends Command
 	 */
 	parseArgs(rawArgs)
 	{
-		let configPath = "";
-
-		for(let i = 0; i < rawArgs.length; i++)
+		const located = resolveConfigPath(rawArgs);
+		if(located instanceof Message)
 		{
-			const arg = rawArgs[i];
-			if(arg === "--config")
-			{
-				const value = rawArgs[i + 1];
-				if(value === undefined || value.startsWith("-"))
-				{
-					return new Message.Error("Flag “--config” expects a file path");
-				}
-				configPath = path.resolve(value);
-				i++;
-				continue;
-			}
-			if(arg.startsWith("-"))
-			{
-				return new Message.Error(`Unknown flag “${arg}”`);
-			}
-			return new Message.Error(`Unexpected argument “${arg}”`);
+			return located;
 		}
 
-		if(configPath === "")
-		{
-			for(const name of CONFIG_NAMES)
-			{
-				const candidate = path.resolve(name);
-				if(fs.existsSync(candidate))
-				{
-					configPath = candidate;
-					break;
-				}
-			}
-		}
-
-		if(configPath === "")
-		{
-			return new Message.Error(`No config found, create “${CONFIG_NAMES[0]}” or “${CONFIG_NAMES[1]}” or pass “--config <path>”`);
-		}
-
-		if(!fs.existsSync(configPath))
-		{
-			return new Message.Error(`Config file “${configPath}” does not exist`);
-		}
-
-		return { configPath };
+		return { configPath: located };
 	}
 
 	/**

@@ -109,6 +109,11 @@ El archivo de configuración soporta la sintaxis de linux con `*.ext` o `**/*.ex
 en un script de tu package.json puedes poner algo tipo `build: agent-paco && ...` y listo
 el comando ejecutará paco antes de esbuild o lo que sea que hagas y en caso de detectar un error parará y pedirá que lo corrijas.
 
+También puedes inspeccionar qué haría paco sin correrlo:
+
+- `agent-paco list` muestra los checkers que el config cargaría, si están referenciados y en cuántos nodos (alias incluidos).
+- `agent-paco init` crea un `agent-paco.json` mínimo para partir de cero (avisa si ya existe un config y no toca nada).
+
 El cli vendrá con una serie de checkers por defecto que se podran utilizar sin tener que escribirlos.
 
 ## Checkers por defecto
@@ -197,7 +202,7 @@ module.exports = [Checker1, Checker2];
 }
 ```
 
-Además se puede importar un checker suelto por su nombre real, el declarado en `super("...")`: `$packages/mi-paquete/checker1`. No participan rutas de export, solo el nombre. Cada export debe ser una clase que extienda de `FileChecker` o `InitChecker`, instanciable sin argumentos.
+Además se puede importar un checker suelto por su nombre real, el declarado en `super("...")`: `$packages/mi-paquete/checker1`. No participan rutas de export, solo el nombre. Cada export debe ser una clase que extienda de `FileChecker` o `FolderChecker`, instanciable sin argumentos.
 
 Luego puedes publicarlo en npm o en github simplemente. Lo instalas en tu proyecto con tu gestor de paquetes como devDependency ej: `pnpm i -D https://github.com/user/mi-paquete.git#v0.1.1` y ya lo puedes añadir en tu archivo de configuración en el campo import utilizando el prefijo $packages/
 

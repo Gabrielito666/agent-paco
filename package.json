@@ -1,7 +1,22 @@
 {
   "name": "agent-paco",
   "version": "0.1.0",
-  "description": "",
+  "description": "Deterministic project norms checker for humans and AI agents, the carabinero of your codebase",
+  "keywords": [
+    "linter",
+    "cli",
+    "agent",
+    "norms",
+    "checkjs",
+    "ast"
+  ],
+  "author": "Gabriel Antonio Farías Ravanal",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Gabrielito666/agent-paco.git"
+  },
+  "type": "commonjs",
   "main": "index.js",
   "bin": {
     "agent-paco": "./index.js"
@@ -10,26 +25,31 @@
     ".": "./index.js",
     "./checker": "./src/checker/index.js",
     "./file-checker": "./src/file-checker/index.js",
-    "./folder-checker": "./src/init-checker/index.js",
+    "./folder-checker": "./src/folder-checker/index.js",
     "./target": "./src/target/index.js",
     "./style-checker": "./src/style-checker/index.js"
   },
   "imports": {
     "#src/*": "./src/*"
   },
+  "files": [
+    "src",
+    "index.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
     "check": "node index.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
     "acorn": "^8.19.2",
     "lapiz-cli": "^1.1.2"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12",
+    "@types/node": "^25.3.2",
     "typescript": "^5.9.3"
   }
 }
