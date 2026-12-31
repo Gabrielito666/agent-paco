@@ -44,6 +44,9 @@ const Propagator = require("#src/propagator/index.js");
 
 const DEFAULT_SPREAD = ["js", "mjs", "cjs", "jsx", "ts", "tsx", "json", "md", "css", "scss", "html", "xml", "yml", "yaml"];
 
+/* entries in flight per batch, sized for network bound checkers, sync ones resolve instantly anyway */
+const BATCH_SIZE = 16;
+
 /**
  * @extends {Command<CheckInput>}
  */
@@ -227,24 +230,20 @@ const AgentPaco = class extends Command
 
 		let failures = 0;
 
-		for(const entry of propagated.entries)
+		for(let i = 0; i < propagated.entries.length; i += BATCH_SIZE)
 		{
-			const absolute = path.resolve(entry.path);
+			const batch = propagated.entries.slice(i, i + BATCH_SIZE);
+			const settled = await Promise.allSettled(batch.map(entry => this.#runEntry(entry)));
 
-			for(const ref of entry.checkers)
+			for(const outcome of settled)
 			{
-				const target = new (entry.type === "folder" ? Target.Folder : Target.File)(entry.path, absolute, ref.args);
-				const result = await ref.checker.validate(target);
-				if(result instanceof Message.Error)
+				if(outcome.status === "rejected")
 				{
-					failures++;
-					new Message.Error(`“${entry.path}” failed checker “${ref.checker.name}”`).log();
-					result.log();
+					throw outcome.reason;
 				}
-				else if(result instanceof Message)
-				{
-					result.log();
-				}
+
+				outcome.value.lines.forEach(line => line.log());
+				failures += outcome.value.failures;
 			}
 		}
 
@@ -254,6 +253,40 @@ const AgentPaco = class extends Command
 		}
 
 		return new Message.Success("the project passes paco");
+	}
+
+	/**
+	 * runs the checkers of one entry in order, buffering the messages so batches
+	 * can resolve out of order without making the report non deterministic
+	 * @param {{ type: string, path: string, checkers: import("../propagator/index.js").PropagatedEntry["checkers"] }} entry
+	 * @returns {Promise<{ lines: Message[], failures: number }>}
+	 */
+	async #runEntry(entry)
+	{
+		const absolute = path.resolve(entry.path);
+		const targetClass = entry.type === "folder" ? Target.Folder : Target.File;
+
+		/**@type {Message[]}*/
+		const lines = [];
+		let failures = 0;
+
+		for(const ref of entry.checkers)
+		{
+			const target = new targetClass(entry.path, absolute, ref.args);
+			const result = await ref.checker.validate(target);
+			if(result instanceof Message.Error)
+			{
+				failures++;
+				lines.push(new Message.Error(`“${entry.path}” failed checker “${ref.checker.name}”`));
+				lines.push(result);
+			}
+			else if(result instanceof Message)
+			{
+				lines.push(result);
+			}
+		}
+
+		return { lines, failures };
 	}
 };
 

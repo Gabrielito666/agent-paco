@@ -133,7 +133,7 @@ El cli vendrá con una serie de checkers por defecto que se podran utilizar sin 
 | `naming` | `camel` o `snake` + dominios | Nombres propios del autor: `vars`, `funcs`, `classes`, `methods`, `params` (activos) y `literals`, `members` (bajo demanda, son contratos de otros módulos). Se ajustan con deltas, ej: `naming:camel,literals` o `naming:snake,-methods`. UPPER_SNAKE solo a nivel de módulo; PascalCase para clases, factories (`return new`) y requires |
 | `types` | — | Diagnósticos de TypeScript (`checkJs`) con los códigos y textos exactos de `tsc`/`tsserver`: `TS2411: ...`. Requiere `typescript` como devDependency; usa el `tsconfig.json`/`jsconfig.json` más cercano hacia arriba y omite archivos fuera del programa |
 
-Los checkers basados en AST (`kr`, `allman`, `lito-style`, `quotes`, `strict-equal`, `no-var`) solo analizan `.js`/`.mjs`/`.cjs`; si el archivo no parsea, el error de sintaxis se reporta como violación.
+Los checkers basados en AST (`kr`, `allman`, `lito-style`, `quotes`, `strict-equal`, `no-var`) solo analizan `.js`/`.mjs`/`.cjs`; si el archivo no parsea, el error de sintaxis se reporta como violación. `validate` puede ser `async` (por ejemplo un checker que use `fetch`): paco corre hasta 16 archivos en paralelo y el reporte conserva siempre el orden determinista de los archivos, sin importar en qué orden resolvieron.
 
 ## como crear un checker.
 
