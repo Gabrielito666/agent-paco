@@ -13,6 +13,7 @@ const path = require("node:path");
 const Message = require("lapiz-cli/message");
 const Command = require("lapiz-cli/command");
 const Checker = require("#src/checker/index.js");
+const Target = require("#src/target/index.js");
 const JsonParser = require("#src/json-parser/index.js");
 const XmlParser = require("#src/xml-parser/index.js");
 const Propagator = require("#src/propagator/index.js");
@@ -203,11 +204,12 @@ const AgentPaco = class extends Command
 
 		for(const entry of propagated.entries)
 		{
-			const payload = entry.type === "folder" ? entry.path : fs.readFileSync(entry.path, "utf8");
+			const absolute = path.resolve(entry.path);
 
 			for(const ref of entry.checkers)
 			{
-				const result = await ref.checker.validate(payload, ref.args ? { args: ref.args } : void 0);
+				const target = new (entry.type === "folder" ? Target.Folder : Target.File)(entry.path, absolute, ref.args);
+				const result = await ref.checker.validate(target);
 				if(result instanceof Message.Error)
 				{
 					failures++;

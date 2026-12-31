@@ -1,6 +1,7 @@
 const Message = require("lapiz-cli/message");
 
 /**
+ * @template T
  * @class
  * @abstract
  */
@@ -37,11 +38,10 @@ class Checker
 		return this.#type;
 	}
 	/**
-	 * @param {string} input
-	 * @param {{ args?: string[] }} [opts]
+	 * @param {T} target
 	 * @returns {void|Message|Promise<void|Message>}
 	 */
-	validate(input, opts)
+	validate(target)
 	{
 		throw new Error(`The checker named “${this.#name}” has not yet been implemented`);
 	}

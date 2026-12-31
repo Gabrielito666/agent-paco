@@ -1,9 +1,15 @@
+/**
+ * @typedef {InstanceType<typeof Target.Folder>} FolderTarget
+ */
+
 const Message = require("lapiz-cli/message");
 const Checker = require("#src/checker/index.js");
+const Target = require("#src/target/index.js");
 
 /**
  * @class
  * @abstract
+ * @extends {Checker<FolderTarget>}
  */
 class InitChecker extends Checker
 {
@@ -13,13 +19,12 @@ class InitChecker extends Checker
 		super(name, "folder");
 	}
 	/**
-	 * @param {string} cwd
-	 * @param {{ args?: string[] }} [opts]
+	 * @param {FolderTarget} target
 	 * @returns {void|Message|Promise<void|Message>}
 	 */
-	validate(cwd, opts)
+	validate(target)
 	{
-		return super.validate(cwd, opts);
+		return super.validate(target);
 	}
 }
 

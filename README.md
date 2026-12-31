@@ -6,7 +6,7 @@ La idea es que sea una suerte de linter más especifico y especializado.
 
 ## Tipos de Checker
 
-Existen 2 tipos de checker, los File Checker y los Folder Checker. Los de folder reciben por parámetro la ruta, los de file el texto. Mas adelante mostraré como crear checkers, pero luego de revisar algun aspecto específico retornan una señal positiva o negativa. En caso de ser negativa paco terminará con codigo de error. Al ejecutar paco en la terminal se lanzaran todos los checkers en cascada en busqueda de posibles problemas.
+Existen 2 tipos de checker, los File Checker y los Folder Checker. Ambos reciben un target como parámetro de validate: el de file expone `text`, `buffer` y `path` (se leen de forma perezosa al primer acceso), el de folder solo `path`. Ambos también exponen `args`, los argumentos declarados en la configuración tras los dos puntos, separados por comas (ej: `class:singleton`). Mas adelante mostraré como crear checkers, pero luego de revisar algun aspecto específico retornan una señal positiva o negativa. En caso de ser negativa paco terminará con codigo de error. Al ejecutar paco en la terminal se lanzaran todos los checkers en cascada en busqueda de posibles problemas.
 
 ## Configuración:
 
@@ -118,9 +118,9 @@ class MyChecker extends FileChecker
     {
         super("my-checker");
     }
-    validate(code)
+    validate(target)
     {
-        if(code.includes("const Pig = ")) return new FileChecker.Message.Error("The constants mussn't be Pig");
+        if(target.text.includes("const Pig = ")) return new FileChecker.Message.Error("The constants mussn't be Pig");
         return;
     }
 }
@@ -137,9 +137,9 @@ class MyOtherChecker extends FolderChecker
     {
         super("my-other-checker");
     }
-    async validate(path)
+    async validate(target)
     {
-        if((await fs.readdir(path)).includes("pig.js")) return new FolderChecker.Message.Error("A file has pig.js name.");
+        if((await fs.readdir(target.absolute)).includes("pig.js")) return new FolderChecker.Message.Error("A file has pig.js name.");
         return;
     }
 }

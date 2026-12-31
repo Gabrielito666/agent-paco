@@ -1,9 +1,15 @@
+/**
+ * @typedef {InstanceType<typeof Target.File>} FileTarget
+ */
+
 const Message = require("lapiz-cli/message");
 const Checker = require("#src/checker/index.js");
+const Target = require("#src/target/index.js");
 
 /**
  * @class
  * @abstract
+ * @extends {Checker<FileTarget>}
  */
 class FileChecker extends Checker
 {
@@ -13,13 +19,12 @@ class FileChecker extends Checker
 		super(name, "file");
 	}
 	/**
-	 * @param {string} code
-	 * @param {{ args?: string[] }} [opts]
+	 * @param {FileTarget} target
 	 * @returns {void|Message|Promise<void|Message>}
 	 */
-	validate(code, opts)
+	validate(target)
 	{
-		return super.validate(code, opts);
+		return super.validate(target);
 	}
 }
 
