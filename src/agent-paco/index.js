@@ -14,6 +14,7 @@ const Message = require("lapiz-cli/message");
 const Command = require("lapiz-cli/command");
 const Checker = require("#src/checker/index.js");
 const Target = require("#src/target/index.js");
+const Ext = require("#src/default-checkers/ext/index.js");
 const JsonParser = require("#src/json-parser/index.js");
 const XmlParser = require("#src/xml-parser/index.js");
 const Propagator = require("#src/propagator/index.js");
@@ -127,7 +128,7 @@ const AgentPaco = class extends Command
 	 */
 	appendDefaultCheckers()
 	{
-		return [];
+		return [new Ext()];
 	}
 
 	/**
