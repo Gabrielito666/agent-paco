@@ -1,7 +1,7 @@
 const Message = require("lapiz-cli/message");
 
 /**
- * @template T
+ * @template [T=Record<string, any>]
  * @class
  * @abstract
  */

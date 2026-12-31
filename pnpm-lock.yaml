@@ -14,8 +14,18 @@ importers:
       lapiz-cli:
         specifier: ^1.1.2
         version: 1.1.2
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
 
 packages:
+
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   acorn@8.19.2:
     resolution: {integrity: sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==}
@@ -25,8 +35,24 @@ packages:
   lapiz-cli@1.1.2:
     resolution: {integrity: sha512-xCNgs0AElEgdNWRxD7UwallliL9O1zCwJ+yrAOx6Q8r9t/5nGmxOMZP0Twl4/dXPZS8lrqxdSODCFjZGdXdekQ==}
 
+  typescript@5.9.3:
+    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
+  undici-types@8.9.0:
+    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
+
 snapshots:
+
+  '@types/node@26.6.12':
+    dependencies:
+      undici-types: 8.9.0
 
   acorn@8.19.2: {}
 
   lapiz-cli@1.1.2: {}
+
+  typescript@5.9.3: {}
+
+  undici-types@8.9.0: {}

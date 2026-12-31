@@ -19,7 +19,7 @@ const Target = require("#src/target/index.js");
  * 	source: string,
  * 	ast: Node,
  * 	lineOf: (pos: number) => number,
- * 	walk: (visit: (node: Record<string, any>) => void) => void
+ * 	walk: (visit: (node: Record<string, any>, parents: Record<string, any>[]) => void) => void
  * }} StyleContext
  */
 
@@ -127,13 +127,14 @@ const StyleChecker = class extends FileChecker
 
 	/**
 	 * @param {unknown} value
-	 * @param {(node: Record<string, any>) => void} visit
+	 * @param {(node: Record<string, any>, parents: Record<string, any>[]) => void} visit
+	 * @param {Record<string, any>[]} [parents]
 	 */
-	#walk(value, visit)
+	#walk(value, visit, parents = [])
 	{
 		if(Array.isArray(value))
 		{
-			value.forEach(item => this.#walk(item, visit));
+			value.forEach(item => this.#walk(item, visit, parents));
 			return;
 		}
 		if(value === null || typeof value !== "object")
@@ -142,15 +143,27 @@ const StyleChecker = class extends FileChecker
 		}
 
 		const node = /**@type {Record<string, any>}*/ (value);
-		if(typeof node.type === "string")
+
+		if(typeof node.type !== "string")
 		{
-			visit(node);
+			for(const key of Object.keys(node))
+			{
+				if(key !== "start" && key !== "end")
+				{
+					this.#walk(node[key], visit, parents);
+				}
+			}
+			return;
 		}
+
+		visit(node, parents);
+
+		const down = [...parents, node];
 		for(const key of Object.keys(node))
 		{
 			if(key !== "start" && key !== "end")
 			{
-				this.#walk(node[key], visit);
+				this.#walk(node[key], visit, down);
 			}
 		}
 	}

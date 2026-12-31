@@ -10,6 +10,7 @@
  */
 
 const StyleChecker = require("#src/style-checker/index.js");
+const Target = require("#src/target/index.js");
 
 const LOOSE = ["==", "!="];
 

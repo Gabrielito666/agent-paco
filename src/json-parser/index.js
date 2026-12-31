@@ -81,7 +81,7 @@ const JsonParser = class extends Parser
 	/**
 	 * @param {Record<string, unknown>} node
 	 * @param {string} path
-	 * @returns {void|Message.Error}
+	 * @returns {void|MessageError}
 	 */
 	#validateNode(node, path)
 	{
@@ -126,7 +126,7 @@ const JsonParser = class extends Parser
 	 * @param {string} path
 	 * @param {RegExp} pattern
 	 * @param {string} what
-	 * @returns {void|Message.Error}
+	 * @returns {void|MessageError}
 	 */
 	#validateStringArray(value, path, pattern, what)
 	{

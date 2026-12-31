@@ -26,5 +26,9 @@
   "dependencies": {
     "acorn": "^8.19.2",
     "lapiz-cli": "^1.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.9.3"
   }
 }

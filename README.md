@@ -119,6 +119,8 @@ El cli vendrá con una serie de checkers por defecto que se podran utilizar sin 
 | `no-var` | — | Prohíbe `var` |
 | `header` | — | El archivo debe comenzar con un bloque de comentario conteniendo `@file` |
 | `max-lines` | cantidad, ej: `max-lines:120` | Rechaza archivos con más líneas que el límite (cuenta todas, incluidas vacías y comentarios) |
+| `naming` | `camel` o `snake` | Convención de nombres: variables, propiedades, miembros, métodos y parámetros en el estilo elegido; UPPER_SNAKE solo a nivel de módulo; PascalCase para clases, factories (`return new`) y requires |
+| `types` | — | Diagnósticos de TypeScript (`checkJs`) con los códigos y textos exactos de `tsc`/`tsserver`: `TS2411: ...`. Requiere `typescript` como devDependency; usa el `tsconfig.json`/`jsconfig.json` más cercano hacia arriba y omite archivos fuera del programa |
 
 Los checkers basados en AST (`kr`, `allman`, `lito-style`, `quotes`, `strict-equal`, `no-var`) solo analizan `.js`/`.mjs`/`.cjs`; si el archivo no parsea, el error de sintaxis se reporta como violación.
 

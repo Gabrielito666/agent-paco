@@ -108,7 +108,8 @@ const TargetFile = class extends Target
 	}
 };
 
-const TargetFolder = class extends Target {};
+const TargetFolder = class extends Target
+{};
 
 Target.File = TargetFile;
 Target.Folder = TargetFolder;

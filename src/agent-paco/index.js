@@ -24,6 +24,8 @@ const StrictEqual = require("#src/default-checkers/strict-equal/index.js");
 const NoVar = require("#src/default-checkers/no-var/index.js");
 const Header = require("#src/default-checkers/header/index.js");
 const MaxLines = require("#src/default-checkers/max-lines/index.js");
+const Naming = require("#src/default-checkers/naming/index.js");
+const Types = require("#src/default-checkers/types/index.js");
 const JsonParser = require("#src/json-parser/index.js");
 const XmlParser = require("#src/xml-parser/index.js");
 const Propagator = require("#src/propagator/index.js");
@@ -137,7 +139,7 @@ const AgentPaco = class extends Command
 	 */
 	appendDefaultCheckers()
 	{
-		return [new Ext(), new Kr(), new Allman(), new LitoStyle(), new Quotes(), new Indent(), new StrictEqual(), new NoVar(), new Header(), new MaxLines()];
+		return [new Ext(), new Kr(), new Allman(), new LitoStyle(), new Quotes(), new Indent(), new StrictEqual(), new NoVar(), new Header(), new MaxLines(), new Naming(), new Types()];
 	}
 
 	/**

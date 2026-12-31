@@ -24,7 +24,8 @@ const JsonParser = require("#src/json-parser/index.js");
 const META_ATTRS = ["checkers", "spread", "omit"];
 
 /* internal control flow of the tokenizer, parse() converts it into a Message.Error */
-class SyntaxIssue extends Error {}
+class SyntaxIssue extends Error
+{}
 
 const XmlParser = class extends Parser
 {
@@ -101,7 +102,7 @@ const XmlParser = class extends Parser
 
 	/**
 	 * @param {XmlElement} element
-	 * @returns {string[]|Message.Error}
+	 * @returns {string[]|MessageError}
 	 */
 	#importList(element)
 	{
@@ -121,7 +122,7 @@ const XmlParser = class extends Parser
 	 * Fills target with the meta attrs and children of element
 	 * @param {XmlElement} element
 	 * @param {Record<string, unknown>} target
-	 * @returns {void|Message.Error}
+	 * @returns {void|MessageError}
 	 */
 	#toNode(element, target)
 	{

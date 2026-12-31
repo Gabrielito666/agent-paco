@@ -25,7 +25,7 @@
  * @abstract
  */
 /**
- * @import { Message } from "lapiz-cli/message"
+ * @import Message from "lapiz-cli/message"
  * @import { PacoConfig } from "../parser/index.js"
  * @typedef {InstanceType<typeof Message.Error>} MessageError
  */
