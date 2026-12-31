@@ -7,6 +7,7 @@
 /**
  * @import { StyleContext } from "../../style-checker/index.js"
  * @typedef {InstanceType<typeof Target.File>} FileTarget
+ * @typedef {InstanceType<typeof StyleChecker.Message>} AnyMessage
  */
 
 const StyleChecker = require("#src/style-checker/index.js");
@@ -23,7 +24,7 @@ const Quotes = class extends StyleChecker
 	 * the alternative quote is only allowed when the string actually contains the preferred one
 	 * @param {FileTarget} target
 	 * @param {StyleContext} ctx
-	 * @returns {string[]|StyleChecker.Message}
+	 * @returns {string[]|AnyMessage}
 	 */
 	check(target, ctx)
 	{

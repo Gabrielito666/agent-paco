@@ -6,6 +6,7 @@
 
 /**
  * @typedef {InstanceType<typeof Target.File>} FileTarget
+ * @typedef {InstanceType<typeof FileChecker.Message>} AnyMessage
  */
 
 const path = require("node:path");
@@ -24,7 +25,7 @@ const Header = class extends FileChecker
 	/**
 	 * the first thing in the file must be a comment block carrying @file
 	 * @param {FileTarget} target
-	 * @returns {void|FileChecker.Message}
+	 * @returns {void|AnyMessage}
 	 */
 	validate(target)
 	{

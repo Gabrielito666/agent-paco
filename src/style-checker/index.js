@@ -7,6 +7,7 @@
 /**
  * @import { Node } from "acorn"
  * @typedef {InstanceType<typeof Target.File>} FileTarget
+ * @typedef {InstanceType<typeof FileChecker.Message>} AnyMessage
  */
 
 const path = require("node:path");
@@ -28,7 +29,7 @@ const StyleChecker = class extends FileChecker
 {
 	/**
 	 * @param {FileTarget} target
-	 * @returns {void|FileChecker.Message}
+	 * @returns {void|AnyMessage}
 	 */
 	validate(target)
 	{
@@ -76,7 +77,7 @@ const StyleChecker = class extends FileChecker
 	/**
 	 * @param {FileTarget} target
 	 * @param {StyleContext} ctx
-	 * @returns {string[]|FileChecker.Message}
+	 * @returns {string[]|AnyMessage}
 	 */
 	check(target, ctx)
 	{

@@ -6,6 +6,7 @@
 
 /**
  * @typedef {InstanceType<typeof Target.File>} FileTarget
+ * @typedef {InstanceType<typeof FileChecker.Message>} AnyMessage
  */
 
 const path = require("node:path");
@@ -24,7 +25,7 @@ const Indent = class extends FileChecker
 	/**
 	 * comment continuation lines align freely, their prefix isn’t indentation
 	 * @param {FileTarget} target
-	 * @returns {void|FileChecker.Message}
+	 * @returns {void|AnyMessage}
 	 */
 	validate(target)
 	{

@@ -118,6 +118,7 @@ El cli vendrá con una serie de checkers por defecto que se podran utilizar sin 
 | `strict-equal` | — | Prohíbe `==` y `!=` |
 | `no-var` | — | Prohíbe `var` |
 | `header` | — | El archivo debe comenzar con un bloque de comentario conteniendo `@file` |
+| `max-lines` | cantidad, ej: `max-lines:120` | Rechaza archivos con más líneas que el límite (cuenta todas, incluidas vacías y comentarios) |
 
 Los checkers basados en AST (`kr`, `allman`, `lito-style`, `quotes`, `strict-equal`, `no-var`) solo analizan `.js`/`.mjs`/`.cjs`; si el archivo no parsea, el error de sintaxis se reporta como violación.
 
