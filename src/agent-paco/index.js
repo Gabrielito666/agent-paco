@@ -16,6 +16,13 @@ const Checker = require("#src/checker/index.js");
 const Target = require("#src/target/index.js");
 const Ext = require("#src/default-checkers/ext/index.js");
 const Kr = require("#src/default-checkers/kr/index.js");
+const Allman = require("#src/default-checkers/allman/index.js");
+const LitoStyle = require("#src/default-checkers/lito-style/index.js");
+const Quotes = require("#src/default-checkers/quotes/index.js");
+const Indent = require("#src/default-checkers/indent/index.js");
+const StrictEqual = require("#src/default-checkers/strict-equal/index.js");
+const NoVar = require("#src/default-checkers/no-var/index.js");
+const Header = require("#src/default-checkers/header/index.js");
 const JsonParser = require("#src/json-parser/index.js");
 const XmlParser = require("#src/xml-parser/index.js");
 const Propagator = require("#src/propagator/index.js");
@@ -129,7 +136,7 @@ const AgentPaco = class extends Command
 	 */
 	appendDefaultCheckers()
 	{
-		return [new Ext(), new Kr()];
+		return [new Ext(), new Kr(), new Allman(), new LitoStyle(), new Quotes(), new Indent(), new StrictEqual(), new NoVar(), new Header()];
 	}
 
 	/**

@@ -105,6 +105,22 @@ el comando ejecutará paco antes de esbuild o lo que sea que hagas y en caso de 
 
 El cli vendrá con una serie de checkers por defecto que se podran utilizar sin tener que escribirlos.
 
+## Checkers por defecto
+
+| Checker | Args | Que hace |
+|---|---|---|
+| `ext` | lista de extensiones, ej: `ext:js,mjs` | Rechaza archivos cuya extensión no está en la lista |
+| `kr` | — | Estilo K&R: llave de bloque en la línea del header, `} else {`, espacio antes de la llave |
+| `allman` | — | Estilo Allman: llave sola en su línea, `else`/`catch`/`finally` en la línea del `}` siguiente |
+| `lito-style` | — | Allman en bloques lógicos, K&R en literales de objeto |
+| `quotes` | `single` o `double` | Comillas consistentes (la alternativa solo si el contenido necesita la preferida) |
+| `indent` | `tab` o `<N>s`, ej: `indent:3s` | Unidad de indentación consistente, sin mezcla y sin líneas con solo espacios |
+| `strict-equal` | — | Prohíbe `==` y `!=` |
+| `no-var` | — | Prohíbe `var` |
+| `header` | — | El archivo debe comenzar con un bloque de comentario conteniendo `@file` |
+
+Los checkers basados en AST (`kr`, `allman`, `lito-style`, `quotes`, `strict-equal`, `no-var`) solo analizan `.js`/`.mjs`/`.cjs`; si el archivo no parsea, el error de sintaxis se reporta como violación.
+
 ## como crear un checker.
 
 para un checker de file:

@@ -6,6 +6,14 @@
   "bin": {
     "agent-paco": "./index.js"
   },
+  "exports": {
+    ".": "./index.js",
+    "./checker": "./src/checker/index.js",
+    "./file-checker": "./src/file-checker/index.js",
+    "./folder-checker": "./src/init-checker/index.js",
+    "./target": "./src/target/index.js",
+    "./style-checker": "./src/style-checker/index.js"
+  },
   "imports": {
     "#src/*": "./src/*"
   },
