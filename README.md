@@ -12,9 +12,10 @@ Existen 2 tipos de checker, los File Checker y los Folder Checker. Ambos reciben
 
 __agent-paco.xml__
 ```xml
-<paco>
-<import "./.paco-checkers/mi-checker.js ./.paco-checkers-2/*.js" "$packages/mi-package"/>
-<cwd checkers="var-names comillas-dobles" spread="js mjs cjs jsx">
+<agent-paco>
+<import checkers="./.paco-checkers/mi-checker.js ./.paco-checkers-2/*.js $packages/mi-package"/>
+<alias name="base" checkers="quotes:single indent:tab" />
+<cwd checkers="var-names comillas-dobles $alias/base" spread="js mjs cjs jsx">
     <src>
         <backend checkers="cjs standart-algo">
             <core checkers="index class:singleton" />
@@ -34,7 +35,7 @@ __agent-paco.xml__
         </other-page>
     </views>
 </cwd>
-</paco>
+</agent-paco>
 ```
 o
 __agent-paco.json__
@@ -45,8 +46,11 @@ __agent-paco.json__
         "./.paco-checkers-2/*.js",
         "$packages/mi-package"
     ],
+    "alias": {
+        "base": ["quotes:single", "indent:tab"]
+    },
     "cwd": {
-        "$checkers": ["cjs", "standart-algo"],
+        "$checkers": ["cjs", "standart-algo", "$alias/base"],
         "$spread": ["js", "mjs", "cjs", "jsx"],
          "src": {
             "backend": {
@@ -91,6 +95,8 @@ __agent-paco.json__
 Los folder checkers no se propagan a carpetas hijas
 Los file checkers se propagan hacia los archivos internos. (omit lo quita de algun hijo).
 
+Un alias agrupa checkers reutilizables bajo un nombre, y se referencia desde cualquier lista de checkers con `$alias/nombre` (puede anidarse; un alias que se referencia a si mismo es error). En xml con `<alias name="..." checkers="..." />` como hijo directo de paco, en json con un objeto `"alias"`.
+
 Paco no valida si la estructura de archivos coincide de forma exacta con lo propuesto. Si algun archivo falta avisa, pero para validar estructuras estan los checkers y no la configuración. Esta configuración solo indica a paco que checkers debe propagar a que carpetas y archivos y luego ejecuta los que coincidan con lo expuesto en la configuración. 
 
 Si quieres una configuración de carpetas estrictas y con ciertos tipos de archivo puedes crear un checker que revise la estructura de archivos tal como la quieres y añadirlo como checker de cwd.
@@ -112,14 +118,14 @@ El cli vendrá con una serie de checkers por defecto que se podran utilizar sin 
 | `ext` | lista de extensiones, ej: `ext:js,mjs` | Rechaza archivos cuya extensión no está en la lista |
 | `kr` | — | Estilo K&R: llave de bloque en la línea del header, `} else {`, espacio antes de la llave |
 | `allman` | — | Estilo Allman: llave sola en su línea, `else`/`catch`/`finally` en la línea del `}` siguiente |
-| `lito-style` | — | Allman en bloques lógicos, K&R en literales de objeto |
+| `lito-style` | — | Allman en bloques lógicos, K&R en literales de objeto; bloques de una sola línea permitidos, y la llave de un objeto naciendo en lista de argumentos o elementos |
 | `quotes` | `single` o `double` | Comillas consistentes (la alternativa solo si el contenido necesita la preferida) |
 | `indent` | `tab` o `<N>s`, ej: `indent:3s` | Unidad de indentación consistente, sin mezcla y sin líneas con solo espacios |
 | `strict-equal` | — | Prohíbe `==` y `!=` |
 | `no-var` | — | Prohíbe `var` |
 | `header` | — | El archivo debe comenzar con un bloque de comentario conteniendo `@file` |
 | `max-lines` | cantidad, ej: `max-lines:120` | Rechaza archivos con más líneas que el límite (cuenta todas, incluidas vacías y comentarios) |
-| `naming` | `camel` o `snake` | Convención de nombres: variables, propiedades, miembros, métodos y parámetros en el estilo elegido; UPPER_SNAKE solo a nivel de módulo; PascalCase para clases, factories (`return new`) y requires |
+| `naming` | `camel` o `snake` + dominios | Nombres propios del autor: `vars`, `funcs`, `classes`, `methods`, `params` (activos) y `literals`, `members` (bajo demanda, son contratos de otros módulos). Se ajustan con deltas, ej: `naming:camel,literals` o `naming:snake,-methods`. UPPER_SNAKE solo a nivel de módulo; PascalCase para clases, factories (`return new`) y requires |
 | `types` | — | Diagnósticos de TypeScript (`checkJs`) con los códigos y textos exactos de `tsc`/`tsserver`: `TS2411: ...`. Requiere `typescript` como devDependency; usa el `tsconfig.json`/`jsconfig.json` más cercano hacia arriba y omite archivos fuera del programa |
 
 Los checkers basados en AST (`kr`, `allman`, `lito-style`, `quotes`, `strict-equal`, `no-var`) solo analizan `.js`/`.mjs`/`.cjs`; si el archivo no parsea, el error de sintaxis se reporta como violación.
@@ -167,14 +173,22 @@ module.exports = MyOtherChecker;
 
 ## Como crear una suite de checkers en github o npm
 
-Para ello debes crear un proyecto node y en el package.json debes incluir en el campo exports toda la suite de checkers y debe incluir agent-paco como peerDependencies, esto tambien es importante para que el sistema funcione.
+Para ello debes crear un proyecto node cuyo entry point (el `main` o el `"."` de `exports`) exporte **un array con todas las clases checker**, que es el estándar que agent-paco espera al hacer `$packages/mi-paquete`:
+
+```javascript
+// index.js de mi-paquete
+const Checker1 = require("./checkers/checker1.js");
+const Checker2 = require("./checkers/checker2.js");
+
+module.exports = [Checker1, Checker2];
+```
+
 ```json
 {
     "name": "mi-paquete",
     ...,
     "exports": {
-        "./checker1": "./checkers/checker1.js",
-        "./checker2": "./checkers/checker2.js"
+        ".": "./index.js"
     },
     ...
     "peerDependencies": {
@@ -182,6 +196,8 @@ Para ello debes crear un proyecto node y en el package.json debes incluir en el 
     }
 }
 ```
+
+Además se puede importar un checker suelto por su nombre real, el declarado en `super("...")`: `$packages/mi-paquete/checker1`. No participan rutas de export, solo el nombre. Cada export debe ser una clase que extienda de `FileChecker` o `InitChecker`, instanciable sin argumentos.
 
 Luego puedes publicarlo en npm o en github simplemente. Lo instalas en tu proyecto con tu gestor de paquetes como devDependency ej: `pnpm i -D https://github.com/user/mi-paquete.git#v0.1.1` y ya lo puedes añadir en tu archivo de configuración en el campo import utilizando el prefijo $packages/
 

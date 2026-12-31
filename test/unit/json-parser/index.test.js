@@ -36,6 +36,20 @@ test("normalizes a missing import to an empty array", () =>
 	assert.deepStrictEqual(parse(`{"cwd": {}}`).import, []);
 });
 
+test("parses an alias section", () =>
+{
+	const cfg = parse(`{"alias": { "base": ["ext:js", "types"] }, "cwd": {}}`);
+	assert.ok(!(cfg instanceof Message));
+	assert.deepStrictEqual(cfg.alias.base, ["ext:js", "types"]);
+});
+
+test("rejects malformed aliases", () =>
+{
+	assert.match(parse(`{"alias": { "con:colon": ["a"] }, "cwd": {}}`).text, /alias name “con:colon” isn’t valid/);
+	assert.match(parse(`{"alias": { "vacia": [] }, "cwd": {}}`).text, /alias “vacia” must hold a non empty list/);
+	assert.match(parse(`{"alias": ["no", "objeto"], "cwd": {}}`).text, /must be an object of named checker lists/);
+});
+
 test("returns an Error message for malformed json", () =>
 {
 	const err = parse(`{"cwd":`);

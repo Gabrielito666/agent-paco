@@ -51,16 +51,25 @@ const XmlParser = class extends Parser
 			throw err;
 		}
 
-		if(root.name !== "paco")
+		if(root.name !== "agent-paco")
 		{
-			return new Message.Error(`The root tag must be “paco”, found “${root.name}”`);
+			return new Message.Error(`The root tag must be “agent-paco”, found “${root.name}”`);
 		}
 
-		/**@type {{ import: string[], cwd?: Record<string, unknown> }}*/
-		const config = { import: [] };
+		/**@type {{ import: string[], alias: Record<string, string[]>, cwd?: Record<string, unknown> }}*/
+		const config = { import: [], alias: {} };
 
 		for(const child of root.children)
 		{
+			if(child.name === "alias")
+			{
+				const aliasError = this.#toAlias(child, config.alias);
+				if(aliasError)
+				{
+					return aliasError;
+				}
+				continue;
+			}
 			if(child.name === "import")
 			{
 				if(config.import.length > 0)
@@ -89,7 +98,7 @@ const XmlParser = class extends Parser
 				}
 				continue;
 			}
-			return new Message.Error(`Unknown element “${child.name}”, expected “import” or “cwd”`);
+			return new Message.Error(`Unknown element “${child.name}”, expected “import”, “alias” or “cwd”`);
 		}
 
 		if(config.cwd === undefined)
@@ -137,9 +146,9 @@ const XmlParser = class extends Parser
 
 		for(const child of element.children)
 		{
-			if(child.name === "import")
+			if(child.name === "import" || child.name === "alias")
 			{
-				return new Message.Error("Element “import” is only allowed as a direct child of “paco”");
+				return new Message.Error(`Element “${child.name}” is only allowed as a direct child of “agent-paco”`);
 			}
 			if(Object.prototype.hasOwnProperty.call(target, child.name))
 			{
@@ -152,6 +161,33 @@ const XmlParser = class extends Parser
 				return err;
 			}
 		}
+	}
+
+	/**
+	 * @param {XmlElement} element
+	 * @param {Record<string, string[]>} target
+	 * @returns {void|MessageError}
+	 */
+	#toAlias(element, target)
+	{
+		if(element.children.length > 0)
+		{
+			return new Message.Error("Element “alias” must be self-closed");
+		}
+
+		const name = element.attrs.name;
+		const list = element.attrs.checkers;
+
+		if(name === undefined || list === undefined)
+		{
+			return new Message.Error("Element “alias” expects “name” and “checkers” attributes");
+		}
+		if(Object.prototype.hasOwnProperty.call(target, name))
+		{
+			return new Message.Error(`Duplicate alias “${name}”`);
+		}
+
+		target[name] = this.#splitList(list);
 	}
 
 	/**

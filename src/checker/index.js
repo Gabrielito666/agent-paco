@@ -1,3 +1,9 @@
+/**
+ * @file
+ * @source ./src/checker/index.js
+ * @description Abstract base class every checker extends, holding its name and kind
+ */
+
 const Message = require("lapiz-cli/message");
 
 /**

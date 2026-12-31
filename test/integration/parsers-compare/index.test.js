@@ -4,9 +4,10 @@ const XmlParser = require("#src/xml-parser/index.js");
 const JsonParser = require("#src/json-parser/index.js");
 
 const xml = `
-<paco>
+<agent-paco>
 	<import checkers="./.paco-checkers/mi-checker.js ./.paco-checkers-2/*.js $packages/mi-package" />
-	<cwd checkers="var-names comillas-dobles" spread="js mjs cjs jsx">
+	<alias name="base" checkers="quotes:single indent:tab" />
+	<cwd checkers="var-names comillas-dobles $alias/base" spread="js mjs cjs jsx">
 		<src>
 			<backend checkers="cjs standart-algo">
 				<core checkers="index class:singleton" />
@@ -25,13 +26,14 @@ const xml = `
 			</other-page>
 		</views>
 	</cwd>
-</paco>
+</agent-paco>
 `;
 
 const json = `{
 	"import": ["./.paco-checkers/mi-checker.js", "./.paco-checkers-2/*.js", "$packages/mi-package"],
+	"alias": { "base": ["quotes:single", "indent:tab"] },
 	"cwd": {
-		"$checkers": ["var-names", "comillas-dobles"],
+		"$checkers": ["var-names", "comillas-dobles", "$alias/base"],
 		"$spread": ["js", "mjs", "cjs", "jsx"],
 		"src": {
 			"backend": {

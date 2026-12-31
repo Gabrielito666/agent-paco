@@ -1,4 +1,10 @@
 /**
+ * @file
+ * @source ./src/init-checker/index.js
+ * @description Abstract base class for checkers that receive a folder target
+ */
+
+/**
  * @typedef {InstanceType<typeof Target.Folder>} FolderTarget
  */
 

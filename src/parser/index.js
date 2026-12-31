@@ -16,6 +16,7 @@
 /**
  * @typedef {{
  * 	import: string[],
+ * 	alias?: Record<string, string[]>,
  * 	cwd: ConfigNode
  * }} PacoConfig
  */

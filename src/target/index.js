@@ -10,6 +10,10 @@
 
 const fs = require("node:fs");
 const acorn = require("acorn");
+const crypto = require("node:crypto");
+
+/**@type {Map<string, { buffer: Buffer, text: string|null, ast: Node|null, stamp: string }>}*/
+const CONTENT_CACHE = new Map();
 
 const Target = class
 {
@@ -51,34 +55,43 @@ const Target = class
 
 const TargetFile = class extends Target
 {
-	/**@type {Buffer|null}*/
-	#buffer = null;
-	/**@type {string|null}*/
-	#text = null;
-	/**@type {Node|null}*/
-	#ast = null;
-
 	/**
-	 * read on first touch, the rest of the checkers reuse it
-	 * @returns {Buffer}
+	 * shared across instances so a file is read and parsed once per run even when
+	 * many checkers ask for it; the content hash validates cheaply because timestamps
+	 * are too coarse in some filesystems to notice rapid rewrites
 	 */
+	#entry()
+	{
+		const buffer = fs.readFileSync(this.absolute);
+		const stamp = crypto.hash("sha256", buffer, "hex");
+
+		let entry = CONTENT_CACHE.get(this.absolute);
+		if(entry === undefined || entry.stamp !== stamp)
+		{
+			entry = { buffer, text: null, ast: null, stamp };
+			CONTENT_CACHE.set(this.absolute, entry);
+		}
+
+		return entry;
+	}
+
+	/**@returns {Buffer}*/
 	get buffer()
 	{
-		if(this.#buffer === null)
-		{
-			this.#buffer = fs.readFileSync(this.absolute);
-		}
-		return this.#buffer;
+		return this.#entry().buffer;
 	}
+
 	/**@returns {string}*/
 	get text()
 	{
-		if(this.#text === null)
+		const entry = this.#entry();
+		if(entry.text === null)
 		{
-			this.#text = this.buffer.toString();
+			entry.text = entry.buffer.toString();
 		}
-		return this.#text;
+		return entry.text;
 	}
+
 	/**
 	 * parses as module first because cjs top level return is valid on disk but not as ESM
 	 * @throws {SyntaxError} when the file doesn’t parse at all, checkers are expected to catch it
@@ -86,25 +99,29 @@ const TargetFile = class extends Target
 	 */
 	get ast()
 	{
-		if(this.#ast === null)
+		const entry = this.#entry();
+		if(entry.ast !== null)
+		{
+			return entry.ast;
+		}
+
+		try
+		{
+			entry.ast = acorn.parse(this.text, { ecmaVersion: "latest", sourceType: "module" });
+		}
+		catch(moduleErr)
 		{
 			try
 			{
-				this.#ast = acorn.parse(this.text, { ecmaVersion: "latest", sourceType: "module" });
+				entry.ast = acorn.parse(this.text, { ecmaVersion: "latest", sourceType: "script" });
 			}
-			catch(moduleErr)
+			catch
 			{
-				try
-				{
-					this.#ast = acorn.parse(this.text, { ecmaVersion: "latest", sourceType: "script" });
-				}
-				catch
-				{
-					throw moduleErr;
-				}
+				throw moduleErr;
 			}
 		}
-		return this.#ast;
+
+		return entry.ast;
 	}
 };
 

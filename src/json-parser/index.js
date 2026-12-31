@@ -16,6 +16,9 @@ const Parser = require("#src/parser/index.js");
 const CHECKER_NAME = /^[A-Za-z0-9_.*$/@:,-]+$/;
 
 /**@type {RegExp}*/
+const ALIAS_NAME = /^[A-Za-z0-9_-]+$/;
+
+/**@type {RegExp}*/
 const EXTENSION = /^[A-Za-z0-9]+$/;
 
 const JsonParser = class extends Parser
@@ -46,15 +49,24 @@ const JsonParser = class extends Parser
 
 		for(const key of Object.keys(raw))
 		{
-			if(key !== "import" && key !== "cwd")
+			if(key !== "import" && key !== "cwd" && key !== "alias")
 			{
-				return new Message.Error(`Unknown root key “${key}”, expected “import” or “cwd”`);
+				return new Message.Error(`Unknown root key “${key}”, expected “import”, “alias” or “cwd”`);
 			}
 		}
 
 		if(raw.import !== undefined)
 		{
 			const err = this.#validateStringArray(raw.import, "import", CHECKER_NAME, "import path");
+			if(err)
+			{
+				return err;
+			}
+		}
+
+		if(raw.alias !== undefined)
+		{
+			const err = this.#validateAlias(raw.alias);
 			if(err)
 			{
 				return err;
@@ -74,8 +86,39 @@ const JsonParser = class extends Parser
 
 		return {
 			import: /**@type {string[]}*/ (raw.import ?? []),
+			alias: /**@type {Record<string, string[]>}*/ (raw.alias ?? {}),
 			cwd: /**@type {ConfigNode}*/ (raw.cwd)
 		};
+	}
+
+	/**
+	 * @param {unknown} alias
+	 * @returns {void|MessageError}
+	 */
+	#validateAlias(alias)
+	{
+		if(!this.#isPlainObject(alias))
+		{
+			return new Message.Error("“alias” must be an object of named checker lists");
+		}
+
+		for(const [name, list] of Object.entries(alias))
+		{
+			if(!ALIAS_NAME.test(name))
+			{
+				return new Message.Error(`alias name “${name}” isn’t valid, use letters, numbers, “-” or “_”`);
+			}
+			if(!Array.isArray(list) || list.length === 0)
+			{
+				return new Message.Error(`alias “${name}” must hold a non empty list of checker references`);
+			}
+
+			const err = this.#validateStringArray(list, `alias.${name}`, CHECKER_NAME, "checker reference");
+			if(err)
+			{
+				return err;
+			}
+		}
 	}
 
 	/**

@@ -77,6 +77,46 @@ test("flags else glued to the closing brace", () =>
 	assert.match(err.text, /“else” on the line after the closing brace/);
 });
 
+test("tolerates compact blocks and objects born in a list", () =>
+{
+	const result = validate("compact.js", `class Vacio {}
+
+const handlers = [
+	{
+		name: "uno"
+	}
+];
+
+function check(ok)
+{
+	if (ok) { return 1; } else { return 2; }
+	try { pito(); } catch (e) { log(e); } finally { limpi(); }
+}
+
+class Superish extends Base
+{
+	constructor()
+	{
+		super(
+			"nombre",
+			{ other_names: ["otro"] }
+		);
+	}
+}
+`);
+	assert.equal(result, undefined);
+});
+
+test("a multi-line block still owes its brace its own line", () =>
+{
+	const err = validate("largo.js", `function check(ok) {
+	if (ok) { return 1; } else { return 2; }
+}
+`);
+	assert.ok(err instanceof Message.Error);
+	assert.match(err.text, /block brace alone on its own line/);
+});
+
 test("returns an Error message when the file doesn’t parse", () =>
 {
 	const err = validate("roto.js", `const pig = {`);

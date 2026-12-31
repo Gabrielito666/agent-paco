@@ -10,6 +10,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const Module = require("node:module");
 const Message = require("lapiz-cli/message");
 const Command = require("lapiz-cli/command");
 const Checker = require("#src/checker/index.js");
@@ -143,35 +144,88 @@ const AgentPaco = class extends Command
 	}
 
 	/**
+	 * local paths resolve against the config folder, $packages names resolve
+	 * from the project being checked, not from wherever paco itself lives;
+	 * a suite exports an array of checker classes and $packages/pkg/name picks
+	 * one of them by its real name, the one declared in super()
 	 * @param {string} configPath
 	 * @param {PacoConfig} config
 	 * @returns {Checker[]|MessageError}
 	 */
 	importCheckers(configPath, config)
 	{
+		const projectRequire = Module.createRequire(path.join(process.cwd(), "index.js"));
+
 		/**@type {Checker[]}*/
 		const imported = [];
 
 		for(const entry of config.import)
 		{
-			if(entry.startsWith("$packages/"))
+			const isPackage = entry.startsWith("$packages/");
+
+			let specifier = entry;
+			let wanted = "";
+
+			if(isPackage)
 			{
-				return new Message.Error(`Suites from “${entry}” are not supported yet`);
+				const segments = entry.slice("$packages/".length).split("/");
+				const pkgSegments = segments[0].startsWith("@") ? 2 : 1;
+				specifier = segments.slice(0, pkgSegments).join("/");
+				wanted = segments.slice(pkgSegments).join("/");
 			}
 
-			const module = require(path.resolve(path.dirname(configPath), entry));
+			/**@type {unknown}*/
+			let module;
 
-			if(typeof module !== "function")
+			try
 			{
-				return new Message.Error(`“${entry}” does not export a checker class`);
+				module = isPackage
+					? projectRequire(specifier)
+					: require(path.resolve(path.dirname(configPath), entry));
+			}
+			catch(err)
+			{
+				const reason = err instanceof Error ? err.message : String(err);
+				return new Message.Error(`import “${entry}” couldn’t be loaded: ${reason}`);
 			}
 
-			const instance = new module();
-			if(!(instance instanceof Checker))
+			const exported = typeof module === "function" ? [module] : module;
+
+			if(!Array.isArray(exported))
 			{
-				return new Message.Error(`“${entry}” is not a Checker instance`);
+				return new Message.Error(`import “${entry}” doesn’t export a checker class or an array of them`);
 			}
-			imported.push(instance);
+
+			/**@type {Checker[]}*/
+			const instances = [];
+
+			for(const item of exported)
+			{
+				if(typeof item !== "function")
+				{
+					return new Message.Error(`import “${entry}” doesn’t export checker classes`);
+				}
+
+				const instance = new item();
+				if(!(instance instanceof Checker))
+				{
+					return new Message.Error(`import “${entry}” exports something that isn’t a Checker`);
+				}
+				instances.push(instance);
+			}
+
+			if(wanted !== "")
+			{
+				const picked = instances.find(instance => instance.name === wanted);
+				if(picked === undefined)
+				{
+					return new Message.Error(`“${specifier}” has no checker “${wanted}”, it offers: ${instances.map(instance => instance.name).join(", ")}`);
+				}
+				imported.push(picked);
+				continue;
+			}
+
+			imported.push(...instances);
 		}
 
 		return imported;

@@ -1,0 +1,12 @@
+<agent-paco>
+	<!--
+		el cwd no lleva checkers a proposito: sin checkers asignados,
+		archivos fuera de src/test/index.js (node_modules, etc) no generan trabajo.
+	-->
+	<alias name="proyecto" checkers="lito-style naming:camel quotes:double indent:tab strict-equal no-var header types" />
+	<cwd spread="js mjs cjs">
+		<src checkers="$alias/proyecto max-lines:600" />
+		<test checkers="naming:camel quotes:double indent:tab strict-equal no-var max-lines:200" />
+		<index.js checkers="$alias/proyecto" />
+	</cwd>
+</agent-paco>

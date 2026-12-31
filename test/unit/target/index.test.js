@@ -14,7 +14,7 @@ test("exposes path, absolute and args without touching the disk", () =>
 	assert.deepStrictEqual(target.args, ["a", "b"]);
 });
 
-test("reads text and buffer lazily and caches the content", (t) =>
+test("reads text and buffer lazily, sharing content across instances", (t) =>
 {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "paco-"));
 	t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -22,15 +22,17 @@ test("reads text and buffer lazily and caches the content", (t) =>
 	const file = path.join(dir, "cosa.txt");
 	fs.writeFileSync(file, "hola paco");
 
-	const target = new Target.File("./cosa.txt", file, null);
+	const first = new Target.File("./cosa.txt", file, null);
+	const second = new Target.File("./cosa.txt", file, null);
 
-	assert.equal(target.args, null);
-	assert.equal(target.text, "hola paco");
+	assert.equal(first.args, null);
+	assert.equal(second.text, "hola paco");
+	assert.equal(first.buffer.toString(), "hola paco");
 
 	fs.writeFileSync(file, "cambiado");
 
-	assert.equal(target.text, "hola paco");
-	assert.equal(target.buffer.toString(), "hola paco");
+	const third = new Target.File("./cosa.txt", file, null);
+	assert.equal(third.text, "cambiado");
 });
 
 test("a folder target has no text", () =>

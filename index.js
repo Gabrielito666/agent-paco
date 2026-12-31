@@ -1,5 +1,11 @@
 #!/usr/bin/env node
 
+/**
+ * @file
+ * @source ./index.js
+ * @description CLI entry point, injects the check command when none was given and runs the program
+ */
+
 const Program = require("lapiz-cli/program");
 const AgentPaco = require("#src/agent-paco/index.js");
 const Init = require("#src/init/index.js");

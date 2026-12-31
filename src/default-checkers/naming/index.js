@@ -40,11 +40,28 @@ const Naming = class extends StyleChecker
 	 */
 	check(target, ctx)
 	{
-		const style = (target.args ?? [])[0];
+		const args = target.args ?? [];
+		const style = args[0];
 
 		if(style !== "camel" && style !== "snake")
 		{
 			return new StyleChecker.Message.Error(`checker “naming” needs the arg “camel” or “snake”, got “${style ?? "(none)"}”`);
+		}
+
+		/* a name can only be policed when the author owns it, contracts of foreign modules opt in per domain */
+		/**@type {Record<string, boolean>}*/
+		const domains = { vars: true, funcs: true, classes: true, methods: true, params: true, literals: false, members: false };
+
+		for(const token of args.slice(1))
+		{
+			const off = token.startsWith("-");
+			const domain = off ? token.slice(1) : token;
+
+			if(!Object.prototype.hasOwnProperty.call(domains, domain))
+			{
+				return new StyleChecker.Message.Error(`checker “naming” doesn’t know the domain “${domain}”`);
+			}
+			domains[domain] = !off;
 		}
 
 		const styleRe = CASES[style];
@@ -93,9 +110,14 @@ const Naming = class extends StyleChecker
 			}
 		};
 
-		const checkProperty = (/**@type {string}*/ name, /**@type {Record<string, any>}*/ node, /**@type {boolean}*/ onClassish) =>
+		const checkProperty = (/**@type {string}*/ name, /**@type {Record<string, any>}*/ node, /**@type {boolean}*/ asMember) =>
 		{
-			if(styleRe.test(name) || (onClassish && (CASES.pascal.test(name) || CASES.upper.test(name))))
+			if(styleRe.test(name))
+			{
+				return;
+			}
+			/* members are contracts of whoever owns the object, Pascal and UPPER read as class/namespace there */
+			if(asMember && (CASES.pascal.test(name) || CASES.upper.test(name)))
 			{
 				return;
 			}
@@ -107,6 +129,10 @@ const Naming = class extends StyleChecker
 			switch(node.type)
 			{
 				case "VariableDeclaration":
+					if(!domains.vars)
+					{
+						break;
+					}
 					for(const declarator of node.declarations)
 					{
 						this.#eachBinding(declarator.id, declarator.init, (id, value) => checkVariable(id, value, parents));
@@ -114,7 +140,7 @@ const Naming = class extends StyleChecker
 					break;
 
 				case "FunctionDeclaration":
-					if(node.id && !styleRe.test(node.id.name))
+					if(node.id && domains.funcs && !styleRe.test(node.id.name))
 					{
 						if(CASES.pascal.test(node.id.name) && !this.#isFactory(node))
 						{
@@ -125,11 +151,27 @@ const Naming = class extends StyleChecker
 							push(node.id.name, node.id, `isn’t ${label}`);
 						}
 					}
+					if(domains.params)
+					{
+						node.params.forEach((/**@type {Record<string, any>}*/ param) => this.#eachBinding(param, null, checkParam));
+					}
+					break;
+
+				case "FunctionExpression":
+				case "ArrowFunctionExpression":
+					if(!domains.params)
+					{
+						break;
+					}
 					node.params.forEach((/**@type {Record<string, any>}*/ param) => this.#eachBinding(param, null, checkParam));
 					break;
 
 				case "ClassDeclaration":
 				case "ClassExpression":
+					if(!domains.classes)
+					{
+						break;
+					}
 					if(node.id && !CASES.pascal.test(node.id.name))
 					{
 						push(node.id.name, node.id, "isn’t PascalCase, classes must be");
@@ -141,19 +183,23 @@ const Naming = class extends StyleChecker
 					{
 						break;
 					}
-					checkProperty(node.key.name, node.key, false);
+					const isMethodish = node.method === true || node.value?.type === "FunctionExpression" || node.value?.type === "ArrowFunctionExpression";
+					if((isMethodish && domains.methods) || (!isMethodish && domains.literals))
+					{
+						checkProperty(node.key.name, node.key, false);
+					}
 					break;
 
 				case "MemberExpression":
-					if(node.computed || node.property.type !== "Identifier")
+					if(!domains.members || node.computed || node.property.type !== "Identifier")
 					{
 						break;
 					}
-					checkProperty(node.property.name, node.property, this.#rootIsPascal(node.object));
+					checkProperty(node.property.name, node.property, true);
 					break;
 
 				case "MethodDefinition":
-					if(node.computed || node.key.type === "Literal" || node.key.name === "constructor")
+					if(!domains.methods || node.computed || node.key.type === "Literal" || node.key.name === "constructor")
 					{
 						break;
 					}
@@ -166,7 +212,7 @@ const Naming = class extends StyleChecker
 					break;
 
 				case "PropertyDefinition":
-					if(node.computed || node.key.type === "Literal")
+					if(!domains.methods || node.computed || node.key.type === "Literal")
 					{
 						break;
 					}
@@ -183,13 +229,18 @@ const Naming = class extends StyleChecker
 					break;
 
 				case "CatchClause":
-					if(node.param)
+					if(node.param && domains.params)
 					{
 						this.#eachBinding(node.param, null, checkParam);
 					}
 					break;
 
 				case "ImportDeclaration":
+					/* imported names mirror whatever the foreign module exported, only checked with members */
+					if(!domains.members)
+					{
+						break;
+					}
 					for(const spec of node.specifiers)
 					{
 						const local = spec.local;
@@ -203,22 +254,6 @@ const Naming = class extends StyleChecker
 		});
 
 		return violations;
-	}
-
-	/**
-	 * a member chain rooted on a Pascal identifier is class namespace territory,
-	 * so every hop like FileChecker.Message.Error may keep PascalCase
-	 * @param {Record<string, any>} object
-	 * @returns {boolean}
-	 */
-	#rootIsPascal(object)
-	{
-		let node = object;
-		while(node.type === "MemberExpression" && !node.computed)
-		{
-			node = node.object;
-		}
-		return node.type === "Identifier" && CASES.pascal.test(node.name);
 	}
 
 	/**

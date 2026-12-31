@@ -88,25 +88,39 @@ test("PascalCase functions must actually produce", () =>
 	assert.match(err.text, /never returns a new instance/);
 });
 
-test("properties and member access follow the style", () =>
+test("object keys and member access are contracts, off by default", () =>
 {
-	const badKey = validate(["camel"], `const o = {\n\tBad_Key: 1\n};\n`);
-	assert.ok(badKey instanceof Message.Error);
-	assert.match(badKey.text, /“Bad_Key” isn’t camelCase/);
+	assert.equal(validate(["camel"], `const o = {\n\tBad_Key: 1\n};\nconst v = obj.bad_key;\n`), undefined);
 
-	const badMember = validate(["camel"], `const v = obj.bad_key;\n`);
-	assert.ok(badMember instanceof Message.Error);
-	assert.match(badMember.text, /“bad_key” isn’t camelCase/);
+	const keys = validate(["camel", "literals"], `const o = {\n\tBad_Key: 1\n};\n`);
+	assert.ok(keys instanceof Message.Error);
+	assert.match(keys.text, /“Bad_Key” isn’t camelCase/);
 
-	const statics = validate(["camel"], `const e = Message.Error;\nconst c = Message.MAX_LEN;\n`);
+	const member = validate(["camel", "members"], `const v = obj.bad_key;\n`);
+	assert.ok(member instanceof Message.Error);
+	assert.match(member.text, /“bad_key” isn’t camelCase/);
+
+	const statics = validate(["camel", "members"], `const e = Message.Error;\nconst c = Message.MAX_LEN;\n`);
 	assert.equal(statics, undefined);
 });
 
-test("parameters follow the style", () =>
+test("domains toggle with deltas and reject unknown ones", () =>
 {
-	const err = validate(["camel"], `function f(Snake_Name) {}\n`);
+	assert.equal(validate(["camel", "-vars"], `const my_var = 1;\n`), undefined);
+
+	const err = validate(["camel", "telepatia"], `const a = 1;\n`);
 	assert.ok(err instanceof Message.Error);
-	assert.match(err.text, /“Snake_Name” isn’t camelCase/);
+	assert.match(err.text, /doesn’t know the domain “telepatia”/);
+});
+
+test("parameters follow the style, in every kind of function", () =>
+{
+	const declaration = validate(["camel"], `function f(Snake_Name) {}\n`);
+	assert.ok(declaration instanceof Message.Error);
+	assert.match(declaration.text, /“Snake_Name” isn’t camelCase/);
+
+	const arrow = validate(["camel"], `const f = (Pascal_Name) => Pascal_Name;\n`);
+	assert.ok(arrow instanceof Message.Error);
 });
 
 test("snake mode turns the mirror around", () =>

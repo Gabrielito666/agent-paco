@@ -1,4 +1,10 @@
 /**
+ * @file
+ * @source ./src/file-checker/index.js
+ * @description Abstract base class for checkers that receive a file target
+ */
+
+/**
  * @typedef {InstanceType<typeof Target.File>} FileTarget
  */
 

@@ -13,6 +13,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Message = require("lapiz-cli/message");
 
+const ALIAS_PREFIX = "$alias/";
+
 /**
  * @typedef {InstanceType<typeof Message.Error>} MessageError
  */
@@ -57,6 +59,10 @@ const Propagator = class
 	#defaultSpread;
 	/**@type {Map<string, Checker>}*/
 	#byName;
+	/**@type {Record<string, string[]>}*/
+	#aliases;
+	/**@type {MessageError|null}*/
+	#collision = null;
 
 	/**
 	 * @param {PacoConfig} config
@@ -67,11 +73,16 @@ const Propagator = class
 	{
 		this.#config = config;
 		this.#defaultSpread = defaultSpread;
+		this.#aliases = config.alias ?? {};
 
 		/**@type {Map<string, Checker>}*/
 		this.#byName = new Map();
 		for(const checker of checkers)
 		{
+			if(this.#byName.has(checker.name))
+			{
+				this.#collision = new Message.Error(`duplicate checker name “${checker.name}”, checkers can’t shadow each other`);
+			}
 			this.#byName.set(checker.name, checker);
 		}
 	}
@@ -82,6 +93,11 @@ const Propagator = class
 	 */
 	run(cwd)
 	{
+		if(this.#collision !== null)
+		{
+			return this.#collision;
+		}
+
 		const root = this.#resolveNode(this.#config.cwd, "“cwd”");
 		if(root instanceof Message)
 		{
@@ -116,7 +132,56 @@ const Propagator = class
 		/**@type {CheckerRef[]}*/
 		const folder = [];
 
-		for(const name of node.$checkers ?? [])
+		/**
+		 * $alias/name expands to the alias contents, aliases may nest,
+		 * the seen set turns a cycle into an error instead of a hang
+		 * @param {string[]} names
+		 * @param {Set<string>} seen
+		 * @returns {{ names: string[] }|{ failure: MessageError }}
+		 */
+		const flatten = (names, seen) =>
+		{
+			/**@type {string[]}*/
+			const flat = [];
+
+			for(const name of names)
+			{
+				if(!name.startsWith(ALIAS_PREFIX))
+				{
+					flat.push(name);
+					continue;
+				}
+
+				const aliasName = name.slice(ALIAS_PREFIX.length);
+				const list = this.#aliases[aliasName];
+
+				if(list === undefined)
+				{
+					return { failure: new Message.Error(`unknown alias “${aliasName}” referenced in ${where}`) };
+				}
+				if(seen.has(aliasName))
+				{
+					return { failure: new Message.Error(`alias “${aliasName}” references itself`) };
+				}
+
+				const inner = flatten(list, new Set([...seen, aliasName]));
+				if("failure" in inner)
+				{
+					return inner;
+				}
+				flat.push(...inner.names);
+			}
+
+			return { names: flat };
+		};
+
+		const expansion = flatten(node.$checkers ?? [], new Set());
+		if("failure" in expansion)
+		{
+			return expansion.failure;
+		}
+
+		for(const name of expansion.names)
 		{
 			const colon = name.indexOf(":");
 			const base = colon === -1 ? name : name.slice(0, colon);

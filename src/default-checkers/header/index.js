@@ -34,7 +34,7 @@ const Header = class extends FileChecker
 			return;
 		}
 
-		const text = target.text;
+		const text = target.text.startsWith("#!") ? target.text.slice(target.text.indexOf("\n") + 1) : target.text;
 
 		if(!text.trimStart().startsWith("/*"))
 		{

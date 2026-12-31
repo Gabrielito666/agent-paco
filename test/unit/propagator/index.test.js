@@ -127,6 +127,45 @@ test("returns an Error message for an empty argument list", (t) =>
 	assert.match(result.text, /declares an empty argument list/);
 });
 
+test("expands $alias references, nested included", (t) =>
+{
+	const config = structuredClone(CONFIG);
+	config.alias = { extra: ["jsx"], envoltorio: ["$alias/extra"] };
+	config.cwd["*.jsx"].$checkers = ["$alias/envoltorio"];
+	const { cwd, paths } = fixture(config);
+	t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+
+	const view = paths.find(entry => entry[1] === "./view.jsx");
+	assert.deepStrictEqual(view, ["file", "./view.jsx", "all,jsx"]);
+});
+
+test("rejects unknown aliases and cycles", (t) =>
+{
+	const desconocido = structuredClone(CONFIG);
+	desconocido.alias = {};
+	desconocido.cwd.$checkers = ["$alias/fantasma"];
+	const r1 = fixture(desconocido);
+	t.after(() => fs.rmSync(r1.cwd, { recursive: true, force: true }));
+	assert.ok(r1.result instanceof Message.Error);
+	assert.match(r1.result.text, /unknown alias “fantasma”/);
+
+	const ciclico = structuredClone(CONFIG);
+	ciclico.alias = { loop: ["$alias/loop"] };
+	ciclico.cwd.$checkers = ["$alias/loop"];
+	const r2 = fixture(ciclico);
+	t.after(() => fs.rmSync(r2.cwd, { recursive: true, force: true }));
+	assert.ok(r2.result instanceof Message.Error);
+	assert.match(r2.result.text, /references itself/);
+});
+
+test("returns an Error message for duplicate checker names", () =>
+{
+	const duplicado = new Propagator({ import: [], cwd: {} }, [new FileStub("duplicado"), new FileStub("duplicado")], SPREAD);
+	const err = duplicado.run(process.cwd());
+	assert.ok(err instanceof Message.Error);
+	assert.match(err.text, /duplicate checker name “duplicado”/);
+});
+
 test("returns an Error message for a checker not present in the instances", (t) =>
 {
 	const config = structuredClone(CONFIG);
